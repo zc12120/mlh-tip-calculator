@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table Split — Tip &amp; Bill Splitter</title>
+<style>
+  :root {
+    --paper: #f6efe3;
+    --card: #fffaf1;
+    --ink: #26211d;
+    --ink-soft: #5c5249;
+    --rule: #ddd0bd;
+    --accent: #a3351b;
+    --accent-ink: #ffffff;
+    --error: #8a2213;
+    --focus: #1d4f8a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; }
+
+  body {
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(0deg, rgba(38, 33, 29, 0.025) 0 1px, transparent 1px 4px);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: clamp(1.25rem, 4vw, 3rem) clamp(0.875rem, 3vw, 2rem);
+  }
+
+  .wrap {
+    max-width: 62rem;
+    margin: 0 auto;
+  }
+
+  header.masthead {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 0.75rem;
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(2.1rem, 5vw, 3.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+
+  h1 .accent { color: var(--accent); }
+
+  .masthead p {
+    margin: 0.4rem 0 0;
+    color: var(--ink-soft);
+    max-width: 34rem;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(1.75rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  @media (min-width: 760px) {
+    .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+  /* ---------- Form ---------- */
+
+  form { display: grid; gap: 1.5rem; }
+
+  .field { display: grid; gap: 0.45rem; min-width: 0; }
+
+  label, .label-text {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .input-row {
+    display: flex;
+    align-items: stretch;
+    background: var(--card);
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+  }
+
+  .input-row:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .affix {
+    display: flex;
+    align-items: center;
+    padding: 0 0.8rem;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+    background: rgba(221, 208, 189, 0.35);
+    border-right: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .affix.right {
+    border-right: 0;
+    border-left: 1px solid var(--rule);
+  }
+
+  .input-row input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.2rem;
+    font-variant-numeric: tabular-nums;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0;
+  }
+
+  .input-row input:focus { outline: none; }
+
+  input[aria-invalid="true"] { color: var(--error); }
+
+  .input-row.invalid { border-color: var(--error); border-left-width: 5px; }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .presets legend { padding: 0; }
+
+  .preset {
+    font: inherit;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 0.3rem 0.9rem;
+    cursor: pointer;
+  }
+
+  .preset:hover { background: rgba(38, 33, 29, 0.07); }
+
+  .preset[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 2px var(--card);
+  }
+
+  .preset[aria-pressed="true"]::before {
+    content: "✓";
+    margin-right: 0.35em;
+    font-weight: 400;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+
+  .error {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--error);
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+  }
+
+  .error:empty { display: none; }
+
+  .error::before {
+    content: "!";
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.15em;
+    height: 1.15em;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.75em;
+    line-height: 1;
+  }
+
+  /* ---------- Receipt ---------- */
+
+  .receipt {
+    position: relative;
+    background: var(--card);
+    box-shadow: 0 1px 0 rgba(38, 33, 29, 0.08), 0 14px 30px -18px rgba(38, 33, 29, 0.45);
+  }
+
+  /* Perforated top edge */
+  .receipt::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -9px;
+    height: 10px;
+    background-image: radial-gradient(circle at 10px 10px, var(--card) 9.5px, transparent 10px);
+    background-size: 20px 10px;
+    background-repeat: repeat-x;
+  }
+
+  /* Torn bottom edge */
+  .receipt::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -8px;
+    height: 9px;
+    background-image:
+      linear-gradient(45deg, transparent 66%, var(--card) 66%),
+      linear-gradient(-45deg, transparent 66%, var(--card) 66%);
+    background-size: 14px 9px;
+    background-position: bottom left;
+    background-repeat: repeat-x;
+  }
+
+  .receipt-inner {
+    padding: clamp(1.4rem, 3vw, 2rem) clamp(1.1rem, 3vw, 1.75rem) clamp(1.5rem, 3vw, 2rem);
+    display: grid;
+    gap: 1rem;
+  }
+
+  .receipt h2 {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-align: center;
+    margin: 0;
+  }
+
+  .meta {
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    margin: -0.6rem 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line dt { color: var(--ink-soft); }
+  .line dd { margin: 0; font-family: var(--serif); font-size: 1.1rem; }
+
+  .rule-dashed {
+    border: 0;
+    border-top: 1.5px dashed var(--rule);
+    margin: 0;
+  }
+
+  .rule-solid {
+    border: 0;
+    border-top: 2px solid var(--ink);
+    margin: 0;
+  }
+
+  .line.total { font-weight: 700; }
+  .line.total dt { color: var(--ink); }
+  .line.total dd { font-size: 1.25rem; }
+
+  .per-person {
+    margin-top: 0.4rem;
+    text-align: center;
+    padding: 1rem 0.5rem 0.25rem;
+  }
+
+  .per-person .label-text { display: block; margin-bottom: 0.2rem; }
+
+  .per-person .amount {
+    font-family: var(--serif);
+    font-size: clamp(2.4rem, 8vw, 3.4rem);
+    font-weight: 600;
+    line-height: 1.05;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .per-person .caption {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    margin: 0.35rem 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .receipt.is-stale .results { opacity: 0.4; }
+  .results { transition: opacity 120ms linear; }
+
+  .notice {
+    margin: 0;
+    font-size: 0.9rem;
+    text-align: center;
+    color: var(--error);
+    font-weight: 600;
+  }
+
+  .notice:empty { display: none; }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 759px) {
+    .receipt { margin-top: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <h1>Table <span class="accent">Split</span></h1>
+    <p>Work out the tip and each person's share of the bill.</p>
+  </header>
+
+  <main class="layout">
+    <section aria-labelledby="inputs-heading">
+      <h2 id="inputs-heading" class="visually-hidden">Bill details</h2>
+      <form id="split-form" novalidate>
+        <div class="field">
+          <label for="bill">Bill amount</label>
+          <div class="input-row" id="bill-wrap">
+            <span class="affix" aria-hidden="true">$</span>
+            <input id="bill" name="bill" type="text" inputmode="decimal" autocomplete="off"
+                   value="86.40" aria-describedby="bill-hint bill-error">
+          </div>
+          <p class="hint" id="bill-hint">Dollars and cents</p>
+          <p class="error" id="bill-error" role="alert"></p>
+        </div>
+
+        <div class="field">
+          <fieldset class="presets" id="presets" aria-describedby="tip-hint tip-error">
+            <legend class="label-text">Tip percentage</legend>
+            <button type="button" class="preset" data-tip="10" aria-pressed="false">10%</button>
+            <button type="button" class="preset" data-tip="15" aria-pressed="false">15%</button>
+            <button type="button" class="preset" data-tip="18" aria-pressed="true">18%</button>
+            <button type="button" class="preset" data-tip="20" aria-pressed="false">20%</button>
+          </fieldset>
+          <label for="tip" class="label-text">Custom rate</label>
+          <div class="input-row" id="tip-wrap">
+            <input id="tip" name="tip" type="text" inputmode="decimal" autocomplete="off"
+                   value="18" aria-describedby="tip-hint tip-error">
+            <span class="affix right" aria-hidden="true">%</span>
+          </div>
+          <p class="hint" id="tip-hint">Choose a preset or type your own rate.</p>
+          <p class="error" id="tip-error" role="alert"></p>
+        </div>
+
+        <div class="field">
+          <label for="people">Number of people</label>
+          <div class="input-row" id="people-wrap">
+            <span class="affix" aria-hidden="true">#</span>
+            <input id="people" name="people" type="text" inputmode="numeric" autocomplete="off"
+                   value="3" aria-describedby="people-hint people-error">
+          </div>
+          <p class="hint" id="people-hint">A whole number, 1 or more.</p>
+          <p class="error" id="people-error" role="alert"></p>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="receipt-heading">
+      <div class="receipt" id="receipt">
+        <div class="receipt-inner">
+          <h2 id="receipt-heading">Receipt</h2>
+          <p class="meta" id="meta">Bill $86.40 · Tip 18% · 3 people</p>
+          <hr class="rule-dashed">
+          <p class="notice" id="notice" role="status" aria-live="polite"></p>
+          <dl class="results" id="results">
+            <div class="line">
+              <dt>Bill</dt>
+              <dd id="out-bill">$86.40</dd>
+            </div>
+            <div class="line">
+              <dt>Tip</dt>
+              <dd id="out-tip">$15.55</dd>
+            </div>
+            <hr class="rule-dashed">
+            <div class="line total">
+              <dt>Total</dt>
+              <dd id="out-total">$101.95</dd>
+            </div>
+          </dl>
+          <hr class="rule-solid">
+          <div class="per-person">
+            <span class="label-text" id="per-person-label">Per person</span>
+            <div class="amount" id="out-per-person" aria-describedby="per-person-label per-person-caption">$33.98</div>
+            <p class="caption" id="per-person-caption">Total split 3 ways</p>
+          </div>
+        </div>
+      </div>
+      <p class="visually-hidden" id="session-announce" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var billEl = document.getElementById('bill');
+  var tipEl = document.getElementById('tip');
+  var peopleEl = document.getElementById('people');
+  var billWrap = document.getElementById('bill-wrap');
+  var tipWrap = document.getElementById('tip-wrap');
+  var peopleWrap = document.getElementById('people-wrap');
+  var billError = document.getElementById('bill-error');
+  var tipError = document.getElementById('tip-error');
+  var peopleError = document.getElementById('people-error');
+  var notice = document.getElementById('notice');
+  var meta = document.getElementById('meta');
+  var receipt = document.getElementById('receipt');
+  var results = document.getElementById('results');
+  var outBill = document.getElementById('out-bill');
+  var outTip = document.getElementById('out-tip');
+  var outTotal = document.getElementById('out-total');
+  var outPerPerson = document.getElementById('out-per-person');
+  var perPersonCaption = document.getElementById('per-person-caption');
+  var announce = document.getElementById('session-announce');
+  var presets = Array.prototype.slice.call(document.querySelectorAll('.preset'));
+
+  // Limits keep every total safely inside the integer range.
+  var MAX_BILL_CENTS = 100000000; // $1,000,000.00
+  var MAX_TIP_HUNDREDTHS = 10000; // 100.00%
+  var MAX_PEOPLE = 100000;
+
+  var numberPattern = /^\d+(\.\d*)?$|^\.\d+$/;
+
+  function parseDecimal(raw) {
+    var text = raw.trim();
+    if (text === '' || !numberPattern.test(text)) return null;
+    return text;
+  }
+
+  function formatCents(cents) {
+    var neg = cents < 0;
+    var abs = Math.abs(cents);
+    var whole = Math.floor(abs / 100);
+    var frac = abs % 100;
+    return (neg ? '-' : '') + '$' + whole.toLocaleString('en-US') + '.' + (frac < 10 ? '0' : '') + frac;
+  }
+
+  function formatTipRate(hundredths) {
+    var whole = Math.floor(hundredths / 100);
+    var frac = hundredths % 100;
+    if (frac === 0) return whole + '%';
+    if (frac % 10 === 0) return whole + '.' + (frac / 10) + '%';
+    return whole + '.' + (frac < 10 ? '0' : '') + frac + '%';
+  }
+
+  // Converts a dollar string to integer cents, rounding half up. Null if too large.
+  function toCents(text) {
+    var parts = text.split('.');
+    var whole = parts[0] || '0';
+    var frac = parts[1] || '';
+    var cents;
+    if (frac.length <= 2) {
+      cents = parseInt(whole, 10) * 100 + parseInt((frac + '00').slice(0, 2) || '0', 10);
+    } else {
+      var wholeCents = parseInt(whole, 10) * 100 + parseInt((frac + '00').slice(0, 2), 10);
+      cents = wholeCents + (frac.charAt(2) >= '5' ? 1 : 0);
+    }
+    if (!isFinite(cents) || cents > MAX_BILL_CENTS) return null;
+    return cents;
+  }
+
+  // Converts a percent string to integer hundredths of a percent, rounding half up.
+  function toHundredths(text) {
+    var parts = text.split('.');
+    var whole = parts[0] || '0';
+    var frac = parts[1] || '';
+    var value;
+    if (frac.length <= 2) {
+      value = parseInt(whole, 10) * 100 + parseInt((frac + '00').slice(0, 2) || '0', 10);
+    } else {
+      var base = parseInt(whole, 10) * 100 + parseInt((frac + '00').slice(0, 2), 10);
+      value = base + (frac.charAt(2) >= '5' ? 1 : 0);
+    }
+    if (!isFinite(value) || value > MAX_TIP_HUNDREDTHS) return null;
+    return value;
+  }
+
+  function setError(input, wrap, errorEl, message) {
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+      wrap.classList.add('invalid');
+      errorEl.textContent = message;
+    } else {
+      input.removeAttribute('aria-invalid');
+      wrap.classList.remove('invalid');
+      errorEl.textContent = '';
+    }
+  }
+
+  function syncPresets(hundredths) {
+    presets.forEach(function (btn) {
+      var active = hundredths !== null && parseInt(btn.dataset.tip, 10) * 100 === hundredths;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  var lastAnnounced = '';
+
+  function update() {
+    var billRaw = parseDecimal(billEl.value);
+    var tipRaw = parseDecimal(tipEl.value);
+    var peopleRaw = peopleEl.value.trim();
+
+    var billCents = null;
+    var tipHundredths = null;
+    var people = null;
+
+    if (billRaw === null) {
+      setError(billEl, billWrap, billError, 'Enter a bill amount in dollars, such as 86.40.');
+    } else if ((billCents = toCents(billRaw)) === null) {
+      setError(billEl, billWrap, billError, 'Keep the bill at $1,000,000.00 or less.');
+    } else {
+      setError(billEl, billWrap, billError, '');
+    }
+
+    if (tipRaw === null) {
+      setError(tipEl, tipWrap, tipError, 'Enter a tip percentage, such as 18 or 17.5.');
+    } else if ((tipHundredths = toHundredths(tipRaw)) === null) {
+      setError(tipEl, tipWrap, tipError, 'Keep the tip between 0% and 100%.');
+    } else {
+      setError(tipEl, tipWrap, tipError, '');
+    }
+    syncPresets(tipHundredths);
+
+    if (peopleRaw === '') {
+      setError(peopleEl, peopleWrap, peopleError, 'Enter how many people are splitting the bill.');
+    } else if (!/^\d+$/.test(peopleRaw) || parseInt(peopleRaw, 10) === 0) {
+      setError(peopleEl, peopleWrap, peopleError, 'Enter a whole number of people, 1 or more.');
+    } else if (parseInt(peopleRaw, 10) > MAX_PEOPLE) {
+      setError(peopleEl, peopleWrap, peopleError, 'Keep the group to ' + MAX_PEOPLE.toLocaleString('en-US') + ' people or fewer.');
+    } else {
+      people = parseInt(peopleRaw, 10);
+      setError(peopleEl, peopleWrap, peopleError, '');
+    }
+
+    if (billCents === null || tipHundredths === null || people === null) {
+      receipt.classList.add('is-stale');
+      results.setAttribute('aria-hidden', 'true');
+      outBill.textContent = '—';
+      outTip.textContent = '—';
+      outTotal.textContent = '—';
+      outPerPerson.textContent = '—';
+      perPersonCaption.textContent = 'Total split evenly';
+      meta.textContent = 'Waiting for valid numbers';
+      notice.textContent = 'Results are paused until every field is filled in correctly.';
+      announce.textContent = '';
+      lastAnnounced = '';
+      return;
+    }
+
+    // Integer-cent arithmetic; tip rounds half up to the nearest cent.
+    var tipCents = Math.round((billCents * tipHundredths) / 10000);
+    var totalCents = billCents + tipCents;
+    var baseShare = Math.floor(totalCents / people);
+    var remainder = totalCents - baseShare * people;
+    var perPersonCents = Math.round(totalCents / people);
+
+    receipt.classList.remove('is-stale');
+    results.removeAttribute('aria-hidden');
+    notice.textContent = '';
+    outBill.textContent = formatCents(billCents);
+    outTip.textContent = formatCents(tipCents);
+    outTotal.textContent = formatCents(totalCents);
+    outPerPerson.textContent = formatCents(perPersonCents);
+
+    var tipLabel = formatTipRate(tipHundredths);
+    meta.textContent = 'Bill ' + formatCents(billCents) + ' · Tip ' + tipLabel + ' · ' +
+      people.toLocaleString('en-US') + (people === 1 ? ' person' : ' people');
+
+    if (people === 1) {
+      perPersonCaption.textContent = 'The whole total for one person';
+    } else if (remainder === 0) {
+      perPersonCaption.textContent = 'Total split evenly ' + people.toLocaleString('en-US') + ' ways';
+    } else {
+      var highShare = baseShare + 1;
+      perPersonCaption.textContent = 'Exact split with ' +
+        remainder.toLocaleString('en-US') + ' paying ' + formatCents(highShare) +
+        ' and ' + (people - remainder).toLocaleString('en-US') + ' paying ' + formatCents(baseShare) + '.';
+    }
+
+    var summary = 'Tip ' + formatCents(tipCents) + ', total ' + formatCents(totalCents) +
+      ', per person ' + formatCents(perPersonCents) + '.';
+    if (summary !== lastAnnounced) {
+      announce.textContent = summary;
+      lastAnnounced = summary;
+    }
+  }
+
+  presets.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tipEl.value = btn.dataset.tip;
+      tipEl.removeAttribute('aria-invalid');
+      tipWrap.classList.remove('invalid');
+      tipError.textContent = '';
+      syncPresets(parseInt(btn.dataset.tip, 10) * 100);
+      update();
+    });
+  });
+
+  [billEl, tipEl, peopleEl].forEach(function (el) {
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  });
+
+  document.getElementById('split-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
